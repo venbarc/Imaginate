@@ -1,23 +1,8 @@
-import { useMemo, useState, useEffect, FormEvent } from 'react';
+import { useMemo, useState, useEffect } from 'react';
 
 const API_BASE = import.meta.env.VITE_API_BASE || '';
 
-type Photo = {
-  id: string;
-  url: string;
-  rawUrl?: string;
-  fullUrl?: string;
-  alt: string;
-  photographer: string;
-  username?: string;
-  tint: string;
-  aspect: number;
-  links?: {
-    html?: string;
-  };
-};
-
-const mockPhotos: Photo[] = [
+const mockPhotos = [
   {
     id: 'm1',
     url: 'https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=max&w=1600&q=80',
@@ -128,7 +113,7 @@ const mockPhotos: Photo[] = [
   }
 ];
 
-const buildSizedUrl = (rawUrl: string, width: number) => {
+const buildSizedUrl = (rawUrl, width) => {
   if (!rawUrl) {
     return '';
   }
@@ -136,12 +121,12 @@ const buildSizedUrl = (rawUrl: string, width: number) => {
   return `${rawUrl}${joiner}w=${width}&q=80&auto=format&fit=max`;
 };
 
-const buildSrcSet = (rawUrl: string) => {
+const buildSrcSet = (rawUrl) => {
   const widths = [480, 720, 1024, 1400, 1800, 2200];
   return widths.map((width) => `${buildSizedUrl(rawUrl, width)} ${width}w`).join(', ');
 };
 
-const normalize = (item: any): Photo => ({
+const normalize = (item) => ({
   id: item.id,
   rawUrl: item.urls?.raw || item.urls?.full || item.urls?.regular || '',
   fullUrl: item.urls?.full || item.urls?.raw || item.urls?.regular || '',
@@ -159,8 +144,8 @@ const normalize = (item: any): Photo => ({
 const perPage = 30;
 const maxPages = 10;
 
-const uniqueById = (list: Photo[]) => {
-  const map = new Map<string, Photo>();
+const uniqueById = (list) => {
+  const map = new Map();
   list.forEach((item) => {
     if (!map.has(item.id)) {
       map.set(item.id, item);
@@ -169,8 +154,8 @@ const uniqueById = (list: Photo[]) => {
   return Array.from(map.values());
 };
 
-const mergeUnique = (existing: Photo[], incoming: Photo[]) => {
-  const map = new Map<string, Photo>();
+const mergeUnique = (existing, incoming) => {
+  const map = new Map();
   existing.forEach((item) => map.set(item.id, item));
   incoming.forEach((item) => map.set(item.id, item));
   return Array.from(map.values());
@@ -178,16 +163,16 @@ const mergeUnique = (existing: Photo[], incoming: Photo[]) => {
 
 export default function App() {
   const [query, setQuery] = useState('');
-  const [photos, setPhotos] = useState<Photo[]>(mockPhotos);
+  const [photos, setPhotos] = useState(mockPhotos);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(true);
   const [activeQuery, setActiveQuery] = useState('');
-  const [selected, setSelected] = useState<Photo | null>(null);
+  const [selected, setSelected] = useState(null);
   const [downloading, setDownloading] = useState(false);
   const [downloadFormat, setDownloadFormat] = useState('jpg');
-  const [bookmarks, setBookmarks] = useState<string[]>([]);
+  const [bookmarks, setBookmarks] = useState([]);
   const [filtering, setFiltering] = useState(false);
 
   const skeletonHeights = [220, 300, 170, 260, 190, 340, 240, 180, 280, 210, 260, 195];
@@ -210,7 +195,7 @@ export default function App() {
     []
   );
 
-  const fetchPage = async (nextPage: number, searchQuery: string, append: boolean) => {
+  const fetchPage = async (nextPage, searchQuery, append) => {
     if (!API_BASE) {
       setPhotos(mockPhotos);
       setHasMore(false);
@@ -244,7 +229,7 @@ export default function App() {
         const remaining = 2000 - elapsed;
         if (remaining > 0) await new Promise((resolve) => setTimeout(resolve, remaining));
       }
-    } catch (err: any) {
+    } catch (err) {
       setError(err.message || 'Something went wrong.');
     } finally {
       setLoading(false);
@@ -258,7 +243,7 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
+    const onKey = (event) => {
       if (event.key === 'Escape') {
         setSelected(null);
       }
@@ -284,7 +269,7 @@ export default function App() {
     await fetchPage(page + 1, activeQuery, true);
   };
 
-  const handleSearch = async (event: FormEvent) => {
+  const handleSearch = async (event) => {
     event.preventDefault();
     setError('');
 
@@ -313,7 +298,7 @@ export default function App() {
     await fetchPage(1, trimmed, false);
   };
 
-  const handleTagClick = async (tag: { label: string; query: string }) => {
+  const handleTagClick = async (tag) => {
     setError('');
     setActiveQuery(tag.query);
 
@@ -341,7 +326,7 @@ export default function App() {
     await fetchPage(1, tag.query, false);
   };
 
-  const handleView = (photo: Photo) => {
+  const handleView = (photo) => {
     setSelected(photo);
   };
 
@@ -356,16 +341,15 @@ export default function App() {
     await downloadPhoto(selected);
   };
 
+  const isBookmarked = (id) => bookmarks.includes(id);
 
-  const isBookmarked = (id: string) => bookmarks.includes(id);
-
-  const toggleBookmark = (id: string) => {
+  const toggleBookmark = (id) => {
     setBookmarks((prev) =>
       prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
     );
   };
 
-  const downloadPhoto = async (photo: Photo) => {
+  const downloadPhoto = async (photo) => {
     if (!API_BASE) {
       window.open(photo.url, '_blank', 'noopener');
       return;
